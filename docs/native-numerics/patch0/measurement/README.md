@@ -2,7 +2,7 @@
 
 Revision 1 completed on Fedora; see ../README.md for results. The original diagnostic scalar conversion bug was fixed by validating matching shapes and candidate count before flattening. No production changes. One optimization step per notebook; not full validation. CUDA disabled. No BMAG comparison. The original evidence remains unchanged.
 
-Run from the development checkout using the existing reference environment. The detached worktree path must not already exist; the Xopt checkout must be clean at the full pinned SHA (the harness checks both). These commands are for optional reproduction, not required for review closeout.
+Run from the development checkout using the existing reference environment. The detached worktree path must be new and empty; the Xopt checkout must be clean at the full pinned SHA (the harness checks both). These commands are for optional reproduction, not required for review closeout.
 
 ```bash
 (
