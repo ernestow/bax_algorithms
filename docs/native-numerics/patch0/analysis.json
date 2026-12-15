@@ -1,0 +1,26 @@
+{
+  "rankings": [
+    {
+      "n": 45,
+      "spearman": -0.22832674571805006,
+      "kendall": -0.1333333333333333,
+      "top5": 1,
+      "joint_winner": 7,
+      "independent_winner": 44
+    },
+    {
+      "n": 45,
+      "spearman": 0.2297760210803689,
+      "kendall": 0.15555555555555553,
+      "top5": 1,
+      "joint_winner": 29,
+      "independent_winner": 14
+    }
+  ],
+  "paired_comparison": {
+    "joint": 4,
+    "independent": 17,
+    "disagree": 19,
+    "n": 45
+  }
+}

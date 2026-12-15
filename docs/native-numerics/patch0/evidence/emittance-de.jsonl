@@ -1,0 +1,1 @@
+{"run": 1, "nit": 10, "nfev": 11, "fun": 0.8083243946304606, "success": false, "message": "Maximum number of iterations has been exceeded.", "seconds": 9.476693322008941, "options": {"bounds": "[[-1.   0.5]\n [-1.   0.5]\n [-1.   0.5]]", "vectorized": "True", "polish": "False", "popsize": "15", "maxiter": "10", "seed": "1"}, "calls": 11}

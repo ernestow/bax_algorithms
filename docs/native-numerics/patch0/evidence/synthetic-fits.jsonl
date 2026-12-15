@@ -1,0 +1,8 @@
+{"nit": 6, "nfev": 63, "success": true, "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH", "seconds": 2.5427622629795223, "finite": true}
+{"nit": 6, "nfev": 63, "success": true, "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH", "seconds": 0.010458667005877942, "finite": true}
+{"nit": 16, "nfev": 92, "success": true, "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH", "seconds": 0.017115368973463774, "finite": true}
+{"nit": 16, "nfev": 92, "success": true, "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH", "seconds": 0.01606153603643179, "finite": true}
+{"nit": 7, "nfev": 46, "success": true, "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH", "seconds": 0.00842440698761493, "finite": true}
+{"nit": 7, "nfev": 46, "success": true, "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH", "seconds": 0.008118151978123933, "finite": true}
+{"nit": 0, "nfev": 22, "success": false, "message": "ABNORMAL: ", "seconds": 0.00405390199739486, "finite": false}
+{"nit": 0, "nfev": 22, "success": false, "message": "ABNORMAL: ", "seconds": 0.004060045990627259, "finite": false}

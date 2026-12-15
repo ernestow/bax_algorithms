@@ -1,0 +1,11 @@
+/home/ernesto/.conda/envs/bax-reference-a/lib/python3.12/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+/home/ernesto/.conda/envs/bax-reference-a/bin/python 2.14.1+cu130 1.18.1 2.5.3 0.18.1 /home/ernesto/controls/Xopt/http-generator-complete/xopt/__init__.py /home/ernesto/controls/bax_algorithms/bax_algorithms/__init__.py
+[InstallIPythonKernelSpecApp] WARNING | Installing to /home/ernesto/Downloads/phase8-patch0-evidence-20261214-203303/kernel/share/jupyter/kernels, which is not in ['/home/ernesto/.conda/envs/bax-reference-a/share/jupyter/kernels', '/home/ernesto/.local/share/jupyter/kernels', '/usr/local/share/jupyter/kernels', '/usr/share/jupyter/kernels', '/home/ernesto/.ipython/kernels']. The kernelspec may not be found.
+Installed kernelspec phase8-reference in /home/ernesto/Downloads/phase8-patch0-evidence-20261214-203303/kernel/share/jupyter/kernels/phase8-reference
+/home/ernesto/.conda/envs/bax-reference-a/lib/python3.12/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+[IPKernelApp] WARNING | Kernel is running over TCP without encryption. All communication (including code and outputs) is sent in plain text and is susceptible to eavesdropping. Use IPC transport or launch with kernel manager-provisioned CurveZMQ keys to enable transport encryption.
+[IPKernelApp] WARNING | Kernel is running over TCP without encryption. All communication (including code and outputs) is sent in plain text and is susceptible to eavesdropping. Use IPC transport or launch with kernel manager-provisioned CurveZMQ keys to enable transport encryption.
+/home/ernesto/.conda/envs/bax-reference-a/lib/python3.12/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(

@@ -1,0 +1,2 @@
+{"call": 0, "finite": 45, "total": 45, "spearman": -0.22832674571805006, "kendall": -0.1333333333333333, "top5_overlap": 1, "winner_joint": 7, "winner_independent": 44, "regret": 273.0764817378772}
+{"call": 1, "finite": 45, "total": 45, "spearman": 0.2297760210803689, "kendall": 0.15555555555555553, "top5_overlap": 1, "winner_joint": 29, "winner_independent": 14, "regret": 303.05316875249605}
