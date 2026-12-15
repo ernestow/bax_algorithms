@@ -1,4 +1,5 @@
 """Separate exploratory fixed-budget DE comparison, not a performance benchmark."""
+# SciPy best1bin/dithering/LHS/early stop vs native rand/1/bin/uniform/fixed budget.
 import json, os
 from pathlib import Path
 import numpy as np

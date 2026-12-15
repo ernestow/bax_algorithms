@@ -8,9 +8,11 @@ export PHASE8_EVIDENCE="$HOME/Downloads/phase8-patch0-evidence-$(date +%Y%m%d-%H
 mkdir -p "$PHASE8_EVIDENCE"
 trap 'rc=$?; tar -czf "$PHASE8_EVIDENCE.tgz" -C "$(dirname "$PHASE8_EVIDENCE")" "$(basename "$PHASE8_EVIDENCE")"; echo "Evidence: $PHASE8_EVIDENCE.tgz (status $rc)"' EXIT
 exec > >(tee "$PHASE8_EVIDENCE/run.log") 2>&1
-for repo in "$BAX_SOURCE" "$XOPT_SOURCE"; do test -z "$(git -C "$repo" status --porcelain)"; done
-test "$(git -C "$BAX_SOURCE" rev-parse HEAD)" = 60892fac149177529457093b5bb77fc984f7d421
-test "$(git -C "$XOPT_SOURCE" rev-parse --short=8 HEAD)" = 3f3dc095
+for repo in "$BAX_SOURCE" "$XOPT_SOURCE"; do
+    test -z "$(git -C "$repo" status --porcelain)" || { echo "Dirty reference: $repo"; false; }
+done
+test "$(git -C "$BAX_SOURCE" rev-parse HEAD)" = 60892fac149177529457093b5bb77fc984f7d421 || { echo "Wrong BAX reference: $BAX_SOURCE"; false; }
+test "$(git -C "$XOPT_SOURCE" rev-parse HEAD)" = 3f3dc0954fc9a9906f2ea9cf196eefd9d7817072 || { echo "Wrong Xopt reference: $XOPT_SOURCE"; false; }
 export PYTHONPATH="$BAX_SOURCE:$XOPT_SOURCE"
 export CUDA_VISIBLE_DEVICES='' MPLBACKEND=Agg
 python - <<'PY'

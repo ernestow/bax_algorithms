@@ -1,12 +1,20 @@
-# Phase 8 / Patch 0 — exploratory reference capture
+# Reproduce the exploratory capture
 
-Measurement-only delivery. No git patches are applied and no repositories are modified. Baseline BAX 60892fac149177529457093b5bb77fc984f7d421; Xopt baseline 3f3dc095. Reference environment must be a separate Python environment with no torch_numerics installed. Use Python 3.12 and the same dependency versions as the reference deployment where possible. Notebook dependencies include pyemittance, lcls_tools, cheetah, matplotlib, nbformat, nbclient, ipykernel and BAX/Xopt dependencies. Do not install unpinned substitutes silently; record pip freeze. The baseline notebook's own dtype behavior is preserved (including FP32 where present); this is observation, not native FP64 qualification.
+Revision 1 completed on Fedora; see ../README.md for results. The original diagnostic scalar conversion bug was fixed by validating matching shapes and candidate count before flattening. No production changes. One optimization step per notebook; not full validation. CUDA disabled. No BMAG comparison. The original evidence remains unchanged.
 
-Run `bash run.sh` from the activated isolated reference environment. Paths can be overridden with BAX_SOURCE and XOPT_SOURCE. Evidence is archived in Downloads even on failure. Notebook copies execute setup and one X.step(), not full notebooks; seeds are fixed for exploration. Instrumentation records SciPy DE populations/trial evaluations and fit termination, and replays the first two emittance objective calls with independent fits. Synthetic scans compare alone, well-conditioned, ill-conditioned and cropped neighbors at 20 and 500 iterations. 500 iterations is a sensitivity reference, not proof of convergence. The replay is exploratory and does not replace confirmatory tests. No acceptance thresholds are selected from this data yet.
+Run from the development checkout using the existing reference environment. The detached worktree path must not already exist; the Xopt checkout must be clean at the full pinned SHA (the harness checks both). These commands are for optional reproduction, not required for review closeout.
 
-Separate native environment: set PHASE8_EVIDENCE to a new directory and run `python de_gap.py` using the frozen 0de8311a library. This compares simple FP64 objectives at notebook dimensionalities, not actual BAX objective replay. Record the frozen git revision and pip freeze separately. CUDA is used if available; absence is not CUDA qualification.
+```bash
+(
+  set -e
+  cd "$HOME/controls/bax_algorithms"
+  ref=$(mktemp -d "${TMPDIR:-/tmp}/bax-reference-a.XXXXXX")
+  git worktree add --detach "$ref" 60892fac149177529457093b5bb77fc984f7d421
+  BAX_SOURCE="$ref" XOPT_SOURCE="$HOME/controls/Xopt/http-generator-complete" \
+    conda run --no-capture-output -n bax-reference-a bash docs/native-numerics/patch0/measurement/run.sh
+  git worktree remove "$ref"
+)
+```
+If execution fails, the worktree remains for inspection; remove it with `git worktree remove <path>` after checking status. Evidence goes to Downloads. No new Conda environment. The scripts use pinned notebook setup cell indices; changing source revisions requires review.
 
-Known limitations: full notebook execution, sampling moment tests, exact parent/trial replacement replay (SciPy promotes/reorders best members), actual BAX objective native DE replay and confirmatory acceptance are not yet implemented. Raw arrays are retained for further analysis. Runtime validation requires Fedora; this package was syntax checked only. No production changes or performance claims are made.
-
-## Revision 1 — instrumentation repair (2026-12-14)
-Original evidence: phase8-patch0-evidence-20261214-202712.tgz. The first emittance DE call completed 10 generations, then ranking failed at scalar conversion because objective arrays were (45,1). Flatten matched arrays only after checking shape and candidate count. No BAX or Xopt source change. Original replay: 45 finite pairs, Spearman -0.2283267457, Kendall -0.1333333333, top-five overlap 1, winners 7 and 44 (zero-based). Exploratory only; independent replay equivalence not established. Synthetic target emittance alone 1.37453956, well 1.36666252, ill 1.37251012, cropped 1.36221314. Cropped neighbor NaN. Iteration limits 20 and 500 yielded identical recorded results, not proof of convergence. Solenoid one-step workload completed five DE calls. The harness deliberately imports pinned source trees through PYTHONPATH; installed wheels are not the execution source. Kernel transport warning and TorchScript deprecation remain recorded. No new environment. Revision 1 is a narrow repair; full notebooks, parent/trial replay, sampling moments and native objective replay remain outstanding. Re-run on Fedora; no claim of end-to-end validation here.
+`de_gap.py` is an unexecuted exploratory helper in the separate de-benchmark environment, not evidence or like-for-like parity: SciPy best1bin/dithering/Latin hypercube/early stopping differs from native rand/1/bin/uniform/fixed budget. No additional run required.

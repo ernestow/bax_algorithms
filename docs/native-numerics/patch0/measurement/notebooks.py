@@ -4,7 +4,7 @@ import nbformat
 from nbclient import NotebookClient
 out=Path(os.environ['PHASE8_EVIDENCE']); source=Path(os.environ['BAX_SOURCE']); here=Path(__file__).resolve().parent
 failed=[]
-for name, setup, step in [('emittance',19,24),('solenoid_alignment',8,9)]:
+for name, setup in [('emittance',19),('solenoid_alignment',8)]:
     nb=nbformat.read(source/'examples'/f'{name}.ipynb',as_version=4)
     # Execute setup and one actual optimization step; omit visualization/mean optimization.
     cells=nb.cells[:setup+1]; cell=nbformat.v4.new_code_cell('X.step()')
