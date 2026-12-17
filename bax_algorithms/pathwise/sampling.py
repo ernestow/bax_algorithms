@@ -3,19 +3,60 @@ import math
 
 import gpytorch
 import torch
+from bax_algorithms.precision import require_fp64, require_fp64_module
 from botorch.models.gp_regression import SingleTaskGP
 from botorch.sampling.pathwise.prior_samplers import draw_kernel_feature_paths
-from gpytorch.kernels import MaternKernel
+from gpytorch.kernels import MaternKernel, PolynomialKernel, ProductKernel, RBFKernel, ScaleKernel
+from botorch.sampling.pathwise.posterior_samplers import draw_matheron_paths
 
+
+
+def draw_observable_paths(model, n_samples):
+    """Select a sampler for this observable, not the first model in a list.
+
+    The custom product sampler is the existing approximate Matern x polynomial
+    construction. Unsupported covariance compositions fail explicitly.
+    """
+    train_x = require_fp64(model.train_inputs[0], "GP training inputs")
+    require_fp64(model.train_targets, "GP training targets")
+    require_fp64_module(model, "GP model")
+    kernel = model.covar_module
+    base = kernel.base_kernel if isinstance(kernel, ScaleKernel) else kernel
+    if isinstance(base, (RBFKernel, MaternKernel)):
+        paths = draw_matheron_paths(model, sample_shape=torch.Size([n_samples]))
+        require_fp64_module(paths, "Matheron paths")
+    elif isinstance(kernel, ScaleKernel) and isinstance(base, ProductKernel):
+        factors = list(base.kernels)
+        matern = [k for k in factors if isinstance(k, MaternKernel)]
+        poly = [k for k in factors if isinstance(k, PolynomialKernel)]
+        if len(factors) != 2 or len(matern) != 1 or len(poly) != 1:
+            raise ValueError("Expected a scaled Matern x polynomial product kernel")
+        md, pd = matern[0].active_dims, poly[0].active_dims
+        if (md is None or pd is None or pd.numel() != 1 or
+                sorted(md.tolist() + pd.tolist()) != list(range(train_x.shape[-1]))):
+            raise ValueError("Product kernel requires disjoint active dimensions covering the input")
+        paths = draw_product_kernel_post_paths(model, n_samples=n_samples)
+    else:
+        raise ValueError(f"Unsupported emittance pathwise kernel: {type(kernel).__name__}")
+
+    def checked_paths(xs):
+        require_fp64(xs, "pathwise inputs")
+        if xs.device != train_x.device:
+            raise ValueError("Pathwise inputs and GP must be on the same device")
+        return require_fp64(paths(xs), "pathwise output")
+
+    checked_paths.n_samples = n_samples
+    return checked_paths
 
 def draw_poly_kernel_prior_paths(
     poly_kernel, n_samples
 ):  # poly_kernel is a scaled polynomial kernel
-    c = poly_kernel.offset
+    c = require_fp64(poly_kernel.offset, "polynomial offset")
     degree = poly_kernel.power
     ws = torch.randn(size=[n_samples, 1, degree + 1], device=c.device, dtype=c.dtype)
 
     def paths(xs):
+        require_fp64(xs, "polynomial inputs")
         if (
             len(xs.shape) == 2 and xs.shape[1] == 1
         ):  # xs must be n_samples x npoints x 1 dim
@@ -38,9 +79,11 @@ def draw_poly_kernel_prior_paths(
 
 
 def draw_product_kernel_prior_paths(model, n_samples):
+    require_fp64(model.train_inputs[0], "GP training inputs")
     ndim = model.train_inputs[0].shape[1]
-    matern_idx = [type(k) for k in model.covar_module.base_kernel.kernels].index(
-        MaternKernel
+    matern_idx = next(
+        i for i, k in enumerate(model.covar_module.base_kernel.kernels)
+        if isinstance(k, MaternKernel)
     )
     matern_covar_module = copy.deepcopy(
         model.covar_module.base_kernel.kernels[matern_idx]
@@ -90,6 +133,8 @@ def draw_product_kernel_prior_paths(model, n_samples):
         model=matern_model, sample_shape=torch.Size([n_samples]), num_features=2048
     )
 
+    require_fp64_module(matern_prior_paths, "Matern features")
+
     poly_prior_paths = [
         draw_poly_kernel_prior_paths(k, n_samples)
         for k in model.covar_module.base_kernel.kernels
@@ -102,14 +147,15 @@ def draw_product_kernel_prior_paths(model, n_samples):
     ]
 
     def product_kernel_prior_paths(xs):
-        xs_matern = torch.index_select(xs, dim=-1, index=matern_dims).float()
+        require_fp64(xs, "product inputs")
+        xs_matern = torch.index_select(xs, dim=-1, index=matern_dims)
         xs_poly = [
-            torch.index_select(xs, dim=-1, index=dims).float() for dims in poly_dims
+            torch.index_select(xs, dim=-1, index=dims) for dims in poly_dims
         ]
         ys_poly = 1.0
         for i in range(len(poly_prior_paths)):
             ys_poly *= poly_prior_paths[i](xs_poly[i])
-        return (matern_prior_paths(xs_matern).reshape(n_samples, -1) * ys_poly).double()
+        return (matern_prior_paths(xs_matern).reshape(n_samples, -1) * ys_poly)
 
     return product_kernel_prior_paths
 
@@ -148,7 +194,7 @@ def draw_product_kernel_post_paths(model, n_samples, cpu=True):
     v_t = v.transpose(1, 2)
 
     def post_paths(xs):
-        if model.input_transform is not None:
+        if getattr(model, "input_transform", None) is not None:
             xs = model.input_transform(xs)
 
         K_update = model.covar_module(train_x, xs.to(train_x))
@@ -159,7 +205,7 @@ def draw_product_kernel_post_paths(model, n_samples, cpu=True):
         prior = product_kernel_prior_paths(xs)
 
         post = prior + update + model.mean_module(xs)
-        if model.outcome_transform is not None:
+        if getattr(model, "outcome_transform", None) is not None:
             post = model.outcome_transform.untransform(post)[0]
 
         return post
@@ -184,14 +230,15 @@ def draw_linear_product_kernel_prior_paths(model, n_samples):
     ]
 
     def linear_product_kernel_prior_paths(xs):
+        require_fp64(xs, "linear product inputs")
         ys_lin = []
         for i in range(len(lin_prior_paths)):
-            xs_lin = torch.index_select(xs, dim=-1, index=dims[i]).float()
+            xs_lin = torch.index_select(xs, dim=-1, index=dims[i])
             ys_lin += [lin_prior_paths[i](xs_lin)]
         output = 1.0
         for ys in ys_lin:
             output *= ys
-        return (outputscale.sqrt() * output).double()
+        return (outputscale.sqrt() * output)
 
     return linear_product_kernel_prior_paths
 
@@ -230,7 +277,7 @@ def draw_linear_product_kernel_post_paths(model, n_samples, cpu=True):
     v_t = v.transpose(1, 2)
 
     def post_paths(xs):
-        if model.input_transform is not None:
+        if getattr(model, "input_transform", None) is not None:
             xs = model.input_transform(xs)
 
         K_update = model.covar_module(train_x, xs.to(train_x))
@@ -241,7 +288,7 @@ def draw_linear_product_kernel_post_paths(model, n_samples, cpu=True):
         prior = linear_product_kernel_prior_paths(xs)
 
         post = prior + update + model.mean_module(xs)
-        if model.outcome_transform is not None:
+        if getattr(model, "outcome_transform", None) is not None:
             post = model.outcome_transform.untransform(post)[0]
 
         return post
@@ -257,14 +304,15 @@ def compare_sampling_methods(
     from matplotlib import pyplot as plt
 
     ndim = model.train_inputs[0].shape[-1]
-    xs_1d_scan = torch.zeros(100, ndim)
+    tkwargs = dict(dtype=torch.float64, device=model.train_inputs[0].device)
+    xs_1d_scan = torch.zeros(100, ndim, **tkwargs)
 
-    xlin = torch.linspace(*domain[scan_dim], 100)
+    xlin = torch.linspace(*domain[scan_dim], 100, **tkwargs)
 
     xs_1d_scan[:, scan_dim] = xlin
 
-    all_pathwise_samples = torch.Tensor([])
-    all_standard_samples = torch.Tensor([])
+    all_pathwise_samples = torch.empty((0, 100), **tkwargs)
+    all_standard_samples = torch.empty((0, 100), **tkwargs)
 
     for i in range(n_batches):
         if verbose:

@@ -15,18 +15,18 @@ from bax_algorithms.visualize import visualize_virtual_measurement_result
 
 class TestEmittanceBax:
     def setup_method(self):
-        rmat_x = torch.tensor([[1.0000, 2.2000], [0.0000, 1.0000]])
+        rmat_x = torch.tensor([[1.0000, 2.2000], [0.0000, 1.0000]], dtype=torch.float64)
 
-        rmat_y = torch.tensor([[1.0000, 2.2000], [0.0000, 1.0000]])
+        rmat_y = torch.tensor([[1.0000, 2.2000], [0.0000, 1.0000]], dtype=torch.float64)
 
         meas_dim = 1
         var_names = ["x" + str(i) for i in range(3)]
         meas_param = var_names[meas_dim]
 
         def mock_measure_beamsize(input_dict):
-            x = torch.tensor([])
+            x = torch.tensor([], dtype=torch.float64)
             for key in input_dict.keys():
-                x = torch.cat((x, torch.tensor([input_dict[key]])))
+                x = torch.cat((x, torch.tensor([input_dict[key]], dtype=torch.float64)))
             return {
                 "xrms": float(50.0 + x.pow(2).sum()),
                 "yrms": float(50.0 + x.pow(2).sum()),
@@ -49,8 +49,8 @@ class TestEmittanceBax:
             "q_len": 0.08,
             "rmat_x": rmat_x,
             "rmat_y": rmat_y,
-            "twiss0_x": torch.tensor([10.0, -1.0]),
-            "twiss0_y": torch.tensor([11.0, -2.0]),
+            "twiss0_x": torch.tensor([10.0, -1.0], dtype=torch.float64),
+            "twiss0_y": torch.tensor([11.0, -2.0], dtype=torch.float64),
             "n_samples": 3,
             "meas_dim": meas_dim,
             "n_steps_measurement_param": 11,

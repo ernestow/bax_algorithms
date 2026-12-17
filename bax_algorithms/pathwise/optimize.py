@@ -5,6 +5,7 @@ from torch import Tensor
 from xopt.pydantic import XoptBaseModel
 from pydantic import Field
 import torch
+from bax_algorithms.precision import require_fp64
 import numpy as np
 import time
 from scipy.optimize import differential_evolution
@@ -105,6 +106,7 @@ class DifferentialEvolution(VirtualOptimizer):
         n_samples: int,
         optimization_indeces: Tensor = None,
     ) -> Tensor:
+        require_fp64(bounds, "DE bounds")
         target_function = self._get_target_function(
             virtual_objective,
             sample_functions_list,

@@ -1,13 +1,13 @@
 from pydantic import Field, PositiveInt, field_validator, field_serializer
 from typing import Optional, Any
 import ast
+import warnings
+from bax_algorithms.precision import require_fp64, require_numpy_fp64
 import torch
 from torch import Tensor
 
-from gpytorch.kernels.rbf_kernel import RBFKernel
 from bax_algorithms.pathwise.base import PathwiseOptimization
-from bax_algorithms.pathwise.sampling import draw_product_kernel_post_paths
-from botorch.sampling.pathwise.posterior_samplers import draw_matheron_paths
+from bax_algorithms.pathwise.sampling import draw_observable_paths
 from botorch.models.model import Model
 from xopt.generators.bayesian.bax.algorithms import (
     Algorithm,
@@ -216,6 +216,9 @@ def compute_emit_bmag(
     ----------
     SOURCE PAPER: http://www-library.desy.de/preparch/desy/thesis/desy-thesis-05-014.pdf
     """
+    for name, value in (("beamsize_squared", beamsize_squared), ("rmat", rmat), ("twiss_design", twiss_design)):
+        if value is not None:
+            require_numpy_fp64(value, name)
     # return variable dictionary
     rv = {}
 
@@ -425,6 +428,9 @@ def compute_emit_bmag_quad_scan(
         - 'twiss_at_screen': numpy.ndarray of shape (batchshape x nsteps x 3) containing the
           reconstructed twiss parameters at the measurement screen for each step in each quad scan.
     """
+    for name, value in (("k", k), ("beamsize_squared", beamsize_squared), ("rmat", rmat), ("twiss_design", twiss_design)):
+        if value is not None:
+            require_numpy_fp64(value, name)
     # calculate and add the measurement quad transport to the rmats
     quad_rmat = build_quad_rmat(
         k, q_len, thin_lens=thin_lens
@@ -477,19 +483,19 @@ class EmittanceAlgorithm(Algorithm):
         0.08, description="the longitudinal thickness of the measurement quadrupole"
     )
     rmat_x: Tensor | None = Field(
-        Tensor([[1.0, 1.0], [0.0, 1.0]]),
+        torch.tensor([[1.0, 1.0], [0.0, 1.0]], dtype=torch.float64),
         description="2x2 Tensor containing downstream rmat for x dimension",
     )
     rmat_y: Tensor | None = Field(
-        Tensor([[1.0, 1.0], [0.0, 1.0]]),
+        torch.tensor([[1.0, 1.0], [0.0, 1.0]], dtype=torch.float64),
         description="2x2 Tensor containing downstream rmat for y dimension",
     )
     twiss0_x: Tensor | None = Field(
-        Tensor([1.0, 0.0]),
+        torch.tensor([1.0, 0.0], dtype=torch.float64),
         description="List length 2 containing design x-twiss: [beta0_x, alpha0_x] (for bmag)",
     )
     twiss0_y: Tensor | None = Field(
-        Tensor([1.0, 0.0]),
+        torch.tensor([1.0, 0.0], dtype=torch.float64),
         description="List length 2 containing design y-twiss: [beta0_y, alpha0_y] (for bmag)",
     )
     meas_dim: int = Field(
@@ -521,8 +527,19 @@ class EmittanceAlgorithm(Algorithm):
         """Accept tensors, (possibly nested) lists/tuples, or their string
         representations (e.g. "[[1.0, 1.0], [0.0, 1.0]]" or "1.0, 0.0") and
         convert them into a double-precision tensor."""
+        if v is None:
+            return None
         if isinstance(v, Tensor):
-            return v
+            if v.dtype == torch.float32:
+                warnings.warn(
+                    "FP32 transport/Twiss configuration loses source precision; "
+                    "the SciPy path converts it to FP64 for compatibility. "
+                    "Construct the tensor directly in FP64 instead.",
+                    UserWarning,
+                    stacklevel=2,
+                )
+                return v.to(dtype=torch.float64)
+            return require_fp64(v, "transport/Twiss")
         if isinstance(v, str):
             stripped = v.strip()
             if stripped.startswith("[") or stripped.startswith("("):
@@ -653,6 +670,10 @@ class EmittanceAlgorithm(Algorithm):
                 and d = x_tuning.shape[1] -- the number of tuning parameters
                 >>batchshape x n_tuning_configs*n_steps x ndim
         """
+        require_fp64(x_tuning, "tuning inputs")
+        require_fp64(bounds, "bounds")
+        if tkwargs and tkwargs.get("dtype", torch.float64) != torch.float64:
+            raise ValueError("FP64 scan dtype required")
         # each row of x_tuning defines a location in the tuning parameter space
         # along which to perform a quad scan and evaluate emit
 
@@ -900,18 +921,7 @@ class PathwiseMinimizeEmittance(EmittanceAlgorithm, PathwiseOptimization):
         return algorithm_result
 
     def draw_sample_functions_list(self, model):
-        sample_funcs_list = []
-        for m in model.models:
-            if isinstance(model.models[0].covar_module, RBFKernel):
-                sample_funcs = draw_matheron_paths(
-                    m, sample_shape=torch.Size([self.n_samples])
-                )
-            else:  # must be polynomial product kernel
-                sample_funcs = draw_product_kernel_post_paths(
-                    m, n_samples=self.n_samples
-                )
-            sample_funcs_list += [sample_funcs]
-        return sample_funcs_list
+        return [draw_observable_paths(m, self.n_samples) for m in model.models]
 
     def _get_optimization_indeces(self, bounds) -> Tensor:
         """

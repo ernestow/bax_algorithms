@@ -9,6 +9,7 @@ from xopt.generators.bayesian.bax.algorithms import (
 )
 from torch import Tensor
 import torch
+from bax_algorithms.precision import require_fp64, require_fp64_module
 from typing import List
 from collections.abc import Callable
 
@@ -63,7 +64,7 @@ class PathwiseOptimization(Algorithm):
             model,
             x,
             bounds,
-            n_samples,
+            n_samples=n_samples,
         )
 
         return measurement_result.objective
@@ -93,10 +94,14 @@ class PathwiseOptimization(Algorithm):
         Generates a callable function sample object for each observable model
         and stores them in list ordered according to observable_names_ordered.
         """
-        sample_funcs_list = [
-            draw_matheron_paths(m, sample_shape=torch.Size([self.n_samples]))
-            for m in model.models
-        ]
+        sample_funcs_list = []
+        for m in model.models:
+            require_fp64(m.train_inputs[0], "GP training inputs")
+            require_fp64(m.train_targets, "GP training targets")
+            require_fp64_module(m, "GP model")
+            paths = draw_matheron_paths(m, sample_shape=torch.Size([self.n_samples]))
+            require_fp64_module(paths, "Matheron paths")
+            sample_funcs_list.append(paths)
         return sample_funcs_list
 
     def _get_optimization_indeces(self, bounds) -> Tensor:
@@ -114,6 +119,7 @@ class PathwiseOptimization(Algorithm):
         """
         Evaluate observable models. model must either be a ModelList (GP) or a list of callable function samples.
         """
+        require_fp64(x, "observable inputs")
         if isinstance(model, ModelList):
             assert len(x.shape) == 2  # x.shape should equal (n_points, ndim)
             p = model.posterior(x)
@@ -131,4 +137,4 @@ class PathwiseOptimization(Algorithm):
             vobs = torch.stack(
                 vobs_list, dim=-1
             )  # vobs.shape will be (n_samples, n_points, num_outputs)
-        return vobs
+        return require_fp64(vobs, "observable samples")

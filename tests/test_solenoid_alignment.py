@@ -19,9 +19,9 @@ class TestEmittanceBax:
         var_names = ["x" + str(i) for i in range(3)]
 
         def mock_measure_centroid(input_dict):
-            x = torch.tensor([])
+            x = torch.tensor([], dtype=torch.float64)
             for key in input_dict.keys():
-                x = torch.cat((x, torch.tensor([input_dict[key]])))
+                x = torch.cat((x, torch.tensor([input_dict[key]], dtype=torch.float64)))
             return {
                 "x_centroid": float(x[0] * x[1]),
                 "y_centroid": -1 * float(x[2] * x[1]),

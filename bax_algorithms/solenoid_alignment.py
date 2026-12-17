@@ -1,4 +1,5 @@
 import torch
+from bax_algorithms.precision import require_fp64
 from torch import Tensor
 from botorch.models.model import Model
 from pydantic import Field, PositiveInt
@@ -69,7 +70,7 @@ class PathwiseSolenoidAlignment(PathwiseOptimization):
         returns:
             VirtualAlignmentMeasurementResult
         """
-        tuning_idxs = torch.arange(bounds.shape[1])
+        tuning_idxs = torch.arange(bounds.shape[1], device=bounds.device)
         tuning_idxs = tuning_idxs[
             tuning_idxs != self.meas_dim
         ]  # remove measurement dim index
@@ -117,8 +118,10 @@ class PathwiseSolenoidAlignment(PathwiseOptimization):
         # expand the x tensor to represent quad measurement scans
         # at the locations in tuning parameter space specified by X
 
+        require_fp64(x_tuning, "tuning inputs")
+        require_fp64(bounds, "bounds")
         x_meas = torch.linspace(
-            *bounds.T[self.meas_dim], self.n_steps_measurement_param
+            *bounds.T[self.meas_dim], self.n_steps_measurement_param, dtype=torch.float64, device=x_tuning.device
         )
 
         # prepare column of measurement scans coordinates
@@ -237,6 +240,6 @@ class PathwiseSolenoidAlignment(PathwiseOptimization):
         """
         Get indeces specifying parameters for virtual objective optimization.
         """
-        idcs = torch.tensor(range(bounds.shape[1]))
+        idcs = torch.arange(bounds.shape[1], device=bounds.device)
         mask = idcs != self.meas_dim
         return idcs[mask]

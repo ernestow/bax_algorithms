@@ -63,11 +63,7 @@ def tuning_input_tensor_to_dict(generator, x_tuning):
 
 
 def uniform_random_sample_in_bounds(n_samples, bounds):
-    ndim = len(bounds.T)
-
-    # uniform sample, rescaled, and shifted to cover the domain
-    x_samples = torch.rand(n_samples, ndim) * torch.tensor(
-        [bounds_i[1] - bounds_i[0] for bounds_i in bounds.T]
-    ) + torch.tensor([bounds_i[0] for bounds_i in bounds.T])
-
-    return x_samples
+    from bax_algorithms.precision import require_fp64
+    require_fp64(bounds, "sampling bounds")
+    return torch.rand(n_samples, bounds.shape[1], dtype=torch.float64,
+                      device=bounds.device) * (bounds[1] - bounds[0]) + bounds[0]
