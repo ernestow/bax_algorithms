@@ -1,0 +1,17 @@
+test_cpu (test_lbfgsb_active_bounds.ActiveBoundTests.test_cpu) ... ok
+test_cuda (test_lbfgsb_active_bounds.ActiveBoundTests.test_cuda) ... skipped 'CUDA unavailable'
+test_cpu (test_lbfgsb_compatible.CompatibleTests.test_cpu) ... ok
+test_cuda (test_lbfgsb_compatible.CompatibleTests.test_cuda) ... skipped 'CUDA unavailable'
+test_boundary (test_lbfgsb_compatible.WolfeTests.test_boundary) ... ok
+test_interpolation (test_lbfgsb_compatible.WolfeTests.test_interpolation) ... ok
+test_invalid_and_budget (test_lbfgsb_compatible.WolfeTests.test_invalid_and_budget) ... ok
+test_native_cpu (test_de_compatible.CompatibleTests.test_native_cpu) ... ok
+test_native_cuda (test_de_compatible.CompatibleTests.test_native_cuda) ... skipped 'CUDA unavailable'
+test_rejections (test_de_compatible.CompatibleTests.test_rejections) ... ok
+test_replay_cpu (test_de_compatible.CompatibleTests.test_replay_cpu) ... ok
+test_replay_cuda (test_de_compatible.CompatibleTests.test_replay_cuda) ... skipped 'CUDA unavailable'
+
+----------------------------------------------------------------------
+Ran 12 tests in 0.042s
+
+OK (skipped=4)

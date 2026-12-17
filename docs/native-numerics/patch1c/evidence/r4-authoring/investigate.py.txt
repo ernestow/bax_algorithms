@@ -1,0 +1,46 @@
+import ast, pathlib, sys, json, importlib.util
+import numpy as np, torch, scipy.optimize
+from unittest.mock import patch
+root=pathlib.Path(__file__).parent
+sys.path[:0]=[str(root/'bax_algorithms'),str(root/'torch_numerics')]
+from bax_algorithms import native_reconstruction as n
+from torch_numerics import lbfgsb_compatible as l
+from bax_algorithms.precision import require_numpy_fp64
+import types
+# Execute exact reference functions without importing unrelated GP dependencies.
+p=root/'bax_algorithms/bax_algorithms/emittance.py'
+source=ast.parse(p.read_text())
+names={'bmag_func','propagate_twiss','build_quad_rmat','twiss_transport_mat_from_rmat','compute_emit_bmag','compute_emit_bmag_quad_scan'}
+ref=types.ModuleType('reference_functions'); ref.__dict__.update(np=np,torch=torch,importlib=__import__('importlib'),require_numpy_fp64=require_numpy_fp64,minimize=scipy.optimize.minimize)
+exec(compile(ast.Module(body=[x for x in source.body if isinstance(x,ast.FunctionDef) and x.name in names],type_ignores=[]),str(p),'exec'),ref.__dict__)
+folder=next(root.glob('phase8*/frozen-selection'))
+torch.set_num_threads(1)
+def score(e): return np.sqrt(e[:3]*e[3:]).sum(axis=0).ravel()
+def run(i):
+    d=dict(np.load(folder/f'call-{i:03d}.npz'))
+    args=(d['k'],d['y'],float(d['q_len']),d['r'],d['twiss']); kw=dict(thin_lens=bool(d['thin_lens']),maxiter=20)
+    cap={}; sr=[]; nr=[]
+    def capture(fun,x0,**kw):
+        cap.update(fun=fun,x0=x0.copy(),jac=kw['jac'],bounds=kw['bounds']); sr.append(x0.copy())
+        result=scipy.optimize.minimize(fun,x0,**kw,callback=lambda x:sr.append(x.copy())); cap['result']=result;return result
+    with patch.object(ref,'minimize',capture): rv=ref.compute_emit_bmag_quad_scan(*args,**kw)
+    def attempt(x,*args,**kwargs):
+        r=original_attempt(x,*args,**kwargs)
+        if r is not None: nr.append(r[0].numpy().copy())
+        return r
+    original_attempt=l._attempt
+    with patch.object(l,'_attempt',attempt): nv=n.compute_emit_bmag_quad_scan_native(*(torch.from_numpy(a) if isinstance(a,np.ndarray) else a for a in args),**kw)
+    # Same exact objective and initial point as reference, to isolate solver arithmetic.
+    y=torch.from_numpy(d['y'][...,None]); r=ref.build_quad_rmat(d['k'],float(d['q_len']),bool(d['thin_lens'])); amat=n.design_matrix(torch.from_numpy(d['r'][...,None,:,:]@r)); x0=torch.from_numpy(cap['x0']); lo,hi=n.fit_bounds(x0)
+    common=[]
+    def attempt2(x,*args,**kwargs):
+        r=original_attempt(x,*args,**kwargs)
+        if r is not None: common.append(r[0].numpy().copy())
+        return r
+    with patch.object(l,'_attempt',attempt2): c=l.minimize_lbfgsb_compatible(lambda x:n.joint_loss(x,amat,y),x0,lo,hi,maxiter=20,ftol=2.220446049250313e-9,gtol=1e-5)
+    out=n.beam_outputs(c.x,torch.from_numpy(d['r'][...,None,:,:]@r),y)
+    print(i,'reference archived max score delta',np.max(abs(score(rv['emittance'])-d['scores'])),'native local max vs archive',np.max(abs(score(nv['emittance'].numpy())-d['scores'])),'common max vs local ref',np.max(abs(score(out['emittance'].numpy())-score(rv['emittance']))),'losses',cap['result'].fun,nv['fit'].fun,c.fun,flush=True)
+    print('common trajectory',[(j,round(float(np.max(abs(a-b))),10)) for j,(a,b) in enumerate(zip(sr[1:],common),1)],flush=True)
+    return dict(i=i,reference=cap['result'].fun,native=nv['fit'].fun,common=c.fun,reference_delta=float(np.max(abs(score(rv['emittance'])-d['scores']))),native_delta=float(np.max(abs(score(nv['emittance'].numpy())-d['scores']))),common_delta=float(np.max(abs(score(out['emittance'].numpy())-score(rv['emittance'])))),trajectory=[float(np.max(abs(a-b))) for a,b in zip(sr[1:],common)])
+if __name__=='__main__':
+    result=[run(i) for i in range(11)]; (root/'local-diagnostic.json').write_text(json.dumps(result,indent=2))

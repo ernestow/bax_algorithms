@@ -1,0 +1,6 @@
+Original symmetric: False
+Approved directional: True
+cpu ITERATION_LIMIT 20 0.043146987121650215 tensor([[1.3804],
+        [1.4106]], dtype=torch.float64)
+{'population': 3, 'ties': 0, 'outside_ties': 3, 'reference_accepts': 2, 'native_accepts': 1, 'agreements': 2, 'agreement_fraction': 0.6666666666666666, 'disagreement_slots': [2], 'reference_invalid': 0, 'native_invalid': 0, 'reference_invalid_fraction': 0.0, 'native_invalid_fraction': 0.0, 'new_invalid': 0, 'reference_best': 1.1, 'native_best_reference_score': 1.1, 'reference_best_relative_regret': 0.0, 'reference_best_match': True, 'passed': False}
+All teaching notebook code cells passed locally on CPU

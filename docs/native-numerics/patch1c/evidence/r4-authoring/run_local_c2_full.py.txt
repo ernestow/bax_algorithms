@@ -1,0 +1,8 @@
+from investigate import *
+import bax_algorithms
+sys.modules['bax_algorithms.emittance']=ref
+bax_algorithms.emittance=ref
+sys.path.insert(0,str(root/'bax_algorithms/docs/native-numerics/patch1c'))
+import qualify
+sys.argv=['qualify.py',str(root/'local-c2-full')]
+qualify.main()

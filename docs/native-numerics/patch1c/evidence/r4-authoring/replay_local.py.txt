@@ -1,0 +1,11 @@
+from investigate import *
+sys.path.insert(0,str(root/'bax_algorithms/docs/native-numerics/patch1c'))
+from selection import compare,promote
+meta=json.loads((folder/'metadata.json').read_text()); rows=[]
+for i in range(meta['calls']):
+ d=dict(np.load(folder/f'call-{i:03d}.npz')); args=[torch.from_numpy(d[k]) for k in ('k','y','r','twiss')]; r=n.compute_emit_bmag_quad_scan_native(args[0],args[1],float(d['q_len']),args[2],args[3],thin_lens=bool(d['thin_lens']),maxiter=20); native=score(r['emittance'].numpy()); refscore=d['scores']; x=d['x']; row=dict(call=i, max_delta=float(abs(native-refscore).max()),fit=r['fit'].message)
+ if i==0: px,pr,pn=promote(x,refscore,native)
+ else:
+  report,accept=compare(pr,refscore,pn,native); row.update(report); px,pr,pn=promote(np.where(accept[None,:],x,px),np.where(accept,refscore,pr),np.where(accept,native,pn)); state=np.load(folder/f'state-{i:03d}.npz'); np.testing.assert_allclose(px,state['x'],rtol=1e-12,atol=1e-12);np.testing.assert_allclose(pr,state['scores'],rtol=1e-12,atol=1e-12)
+ rows.append(row); print(row,flush=True)
+(root/'local-replay.json').write_text(json.dumps(rows,indent=2))

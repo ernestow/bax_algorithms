@@ -1,0 +1,4 @@
+from investigate import *
+p=root/'bax_algorithms/docs/native-numerics/patch1c/selection.py'
+s=p.read_text().replace("    assert torch.cuda.is_available(), 'CUDA required'", "    # Authoring-only CPU run; production gate unchanged.").replace("for device in ('cpu', 'cuda'):","for device in ('cpu',):")
+ns={'__name__':'local_selection'}; exec(compile(s,str(p),'exec'),ns);ns['replay'](folder,root/'local-full-replay')

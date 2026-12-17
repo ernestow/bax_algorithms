@@ -1,0 +1,241 @@
+{
+  "records": [
+    {
+      "device": "cpu",
+      "options": {
+        "maxiter": 20,
+        "ftol": 2.220446049250313e-09,
+        "gtol": 1e-05
+      },
+      "reference": {
+        "success": false,
+        "nit": 20,
+        "nfev": 55,
+        "fun": 0.043146987121650104,
+        "message": "STOP: TOTAL NO. OF ITERATIONS REACHED LIMIT"
+      },
+      "native": {
+        "success": false,
+        "nit": 20,
+        "nfev": 60,
+        "fun": 0.043202760295226184,
+        "message": "ITERATION_LIMIT"
+      },
+      "start_match": true,
+      "fixed_match": true,
+      "emit_match": true,
+      "loss_match": false,
+      "new_invalid": 0,
+      "case": "joint"
+    },
+    {
+      "device": "cpu",
+      "options": {
+        "maxiter": 20,
+        "ftol": 2.220446049250313e-09,
+        "gtol": 1e-05
+      },
+      "reference": {
+        "success": false,
+        "nit": 20,
+        "nfev": 149,
+        "fun": 0.01877320206999933,
+        "message": "STOP: TOTAL NO. OF ITERATIONS REACHED LIMIT"
+      },
+      "native": {
+        "success": false,
+        "nit": 2,
+        "nfev": 34,
+        "fun": 0.019160398311597993,
+        "message": "LINE_SEARCH_FAILED"
+      },
+      "start_match": true,
+      "fixed_match": true,
+      "emit_match": true,
+      "loss_match": false,
+      "new_invalid": 0,
+      "case": "single0"
+    },
+    {
+      "device": "cpu",
+      "options": {
+        "maxiter": 20,
+        "ftol": 2.220446049250313e-09,
+        "gtol": 1e-05
+      },
+      "reference": {
+        "success": true,
+        "nit": 10,
+        "nfev": 89,
+        "fun": 0.024328245745714128,
+        "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH"
+      },
+      "native": {
+        "success": true,
+        "nit": 15,
+        "nfev": 103,
+        "fun": 0.02432011821199087,
+        "message": "RELATIVE_FUNCTION_REDUCTION"
+      },
+      "start_match": true,
+      "fixed_match": true,
+      "emit_match": true,
+      "loss_match": true,
+      "new_invalid": 0,
+      "case": "single1"
+    },
+    {
+      "device": "cpu",
+      "options": {
+        "maxiter": 5000,
+        "ftol": 1e-13,
+        "gtol": 1e-10
+      },
+      "reference": {
+        "success": true,
+        "nit": 37,
+        "nfev": 261,
+        "fun": 0.04313421879489199,
+        "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH"
+      },
+      "native": {
+        "success": false,
+        "nit": 27,
+        "nfev": 122,
+        "fun": 0.043181709101517085,
+        "message": "LINE_SEARCH_FAILED"
+      },
+      "start_match": true,
+      "fixed_match": true,
+      "emit_match": true,
+      "loss_match": false,
+      "new_invalid": 0,
+      "case": "joint",
+      "truth_emittance": [
+        1.3820274961085253,
+        1.4106735979665885
+      ],
+      "native_emittance": [
+        1.3803847431453704,
+        1.4106000123135884
+      ],
+      "reference_emittance": [
+        1.3803356709536696,
+        1.4106271429159307
+      ]
+    },
+    {
+      "device": "cpu",
+      "options": {
+        "maxiter": 5000,
+        "ftol": 1e-13,
+        "gtol": 1e-10
+      },
+      "reference": {
+        "success": true,
+        "nit": 28,
+        "nfev": 234,
+        "fun": 0.018773137074089563,
+        "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH"
+      },
+      "native": {
+        "success": false,
+        "nit": 2,
+        "nfev": 34,
+        "fun": 0.019160398311597993,
+        "message": "LINE_SEARCH_FAILED"
+      },
+      "start_match": true,
+      "fixed_match": true,
+      "emit_match": true,
+      "loss_match": false,
+      "new_invalid": 0,
+      "case": "single0",
+      "truth_emittance": [
+        1.3820274961085253
+      ],
+      "native_emittance": [
+        1.3811910670616143
+      ],
+      "reference_emittance": [
+        1.3802760835447738
+      ]
+    },
+    {
+      "device": "cpu",
+      "options": {
+        "maxiter": 5000,
+        "ftol": 1e-13,
+        "gtol": 1e-10
+      },
+      "reference": {
+        "success": true,
+        "nit": 13,
+        "nfev": 133,
+        "fun": 0.02432824572930581,
+        "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH"
+      },
+      "native": {
+        "success": false,
+        "nit": 16,
+        "nfev": 143,
+        "fun": 0.024320118175114924,
+        "message": "LINE_SEARCH_FAILED"
+      },
+      "start_match": true,
+      "fixed_match": true,
+      "emit_match": true,
+      "loss_match": true,
+      "new_invalid": 0,
+      "case": "single1",
+      "truth_emittance": [
+        1.4106735979665885
+      ],
+      "native_emittance": [
+        1.4106124467691605
+      ],
+      "reference_emittance": [
+        1.4105893664754883
+      ]
+    },
+    {
+      "device": "cpu",
+      "options": {
+        "maxiter": 20,
+        "ftol": 2.220446049250313e-09,
+        "gtol": 1e-05
+      },
+      "reference": {
+        "success": false,
+        "nit": 20,
+        "nfev": 27,
+        "fun": 126263.56971613527,
+        "message": "STOP: TOTAL NO. OF ITERATIONS REACHED LIMIT"
+      },
+      "native": {
+        "success": false,
+        "nit": 20,
+        "nfev": 21,
+        "fun": 130563.80946436488,
+        "message": "ITERATION_LIMIT"
+      },
+      "start_match": true,
+      "fixed_match": true,
+      "emit_match": false,
+      "loss_match": false,
+      "new_invalid": 0,
+      "case": "captured_initial_population",
+      "repeat_match": true
+    }
+  ],
+  "failures": [
+    "cpu/joint: converged-fit gate",
+    "cpu/single0: converged-fit gate",
+    "cpu/single1: converged-fit gate"
+  ],
+  "pending": [
+    "fixed parent/trial replacement gate",
+    "separate full workloads",
+    "integrated dispatch and HTTP"
+  ]
+}

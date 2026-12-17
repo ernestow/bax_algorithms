@@ -1,0 +1,50 @@
+test_cpu (test_lbfgsb_active_bounds.ActiveBoundTests.test_cpu) ... ok
+test_cuda (test_lbfgsb_active_bounds.ActiveBoundTests.test_cuda) ... skipped 'CUDA unavailable'
+test_cpu (test_lbfgsb_compatible.CompatibleTests.test_cpu) ... ok
+test_cuda (test_lbfgsb_compatible.CompatibleTests.test_cuda) ... skipped 'CUDA unavailable'
+test_boundary (test_lbfgsb_compatible.WolfeTests.test_boundary) ... ok
+test_interpolation (test_lbfgsb_compatible.WolfeTests.test_interpolation) ... ok
+test_invalid_and_budget (test_lbfgsb_compatible.WolfeTests.test_invalid_and_budget) ... ok
+test_native_cpu (test_de_compatible.CompatibleTests.test_native_cpu) ... ok
+test_native_cuda (test_de_compatible.CompatibleTests.test_native_cuda) ... skipped 'CUDA unavailable'
+test_rejections (test_de_compatible.CompatibleTests.test_rejections) ... ok
+test_replay_cpu (test_de_compatible.CompatibleTests.test_replay_cpu) ... ok
+test_replay_cuda (test_de_compatible.CompatibleTests.test_replay_cuda) ... skipped 'CUDA unavailable'
+test_bound_device (test_torch_numerics.LibraryTests.test_bound_device) ... ok
+test_contract (test_torch_numerics.LibraryTests.test_contract) ... ok
+test_cpu (test_torch_numerics.LibraryTests.test_cpu) ... ok
+test_cuda (test_torch_numerics.LibraryTests.test_cuda) ... skipped 'CUDA unavailable'
+test_identity (test_torch_numerics.LibraryTests.test_identity) ... ERROR
+test_import_hygiene (test_torch_numerics.LibraryTests.test_import_hygiene) ... ok
+test_missing_cuda (test_torch_numerics.LibraryTests.test_missing_cuda) ... ok
+test_nonfinite_cpu (test_torch_numerics.LibraryTests.test_nonfinite_cpu) ... ERROR
+test_nonfinite_cuda (test_torch_numerics.LibraryTests.test_nonfinite_cuda) ... skipped 'CUDA unavailable'
+test_rejections (test_torch_numerics.LibraryTests.test_rejections) ... ok
+test_scalar_cpu (test_torch_numerics.LibraryTests.test_scalar_cpu) ... ok
+test_scalar_cuda (test_torch_numerics.LibraryTests.test_scalar_cuda) ... skipped 'CUDA unavailable'
+test_scalar_objective_shape (test_torch_numerics.LibraryTests.test_scalar_objective_shape) ... ok
+test_status_mapping (test_torch_numerics.LibraryTests.test_status_mapping) ... ok
+
+======================================================================
+ERROR: test_identity (test_torch_numerics.LibraryTests.test_identity)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/p8snapshot/torch_numerics/test_torch_numerics.py", line 7, in test_identity
+    from lbfgsb.src.native_lbfgsb import minimize_lbfgsb as old
+ModuleNotFoundError: No module named 'lbfgsb'
+
+======================================================================
+ERROR: test_nonfinite_cpu (test_torch_numerics.LibraryTests.test_nonfinite_cpu)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/p8snapshot/torch_numerics/test_torch_numerics.py", line 117, in test_nonfinite_cpu
+    def test_nonfinite_cpu(self): self.check_nonfinite('cpu')
+                                  ~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/tmp/p8snapshot/torch_numerics/test_torch_numerics.py", line 93, in check_nonfinite
+    import study
+ModuleNotFoundError: No module named 'study'
+
+----------------------------------------------------------------------
+Ran 26 tests in 3.209s
+
+FAILED (errors=2, skipped=7)

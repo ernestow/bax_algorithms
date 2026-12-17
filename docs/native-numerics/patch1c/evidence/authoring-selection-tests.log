@@ -1,0 +1,10 @@
+test_actual_scipy_trajectory (test_selection.SelectionTests.test_actual_scipy_trajectory) ... ok
+test_promotion_carries_native_score (test_selection.SelectionTests.test_promotion_carries_native_score) ... ok
+test_reference_best_regret (test_selection.SelectionTests.test_reference_best_regret) ... ok
+test_score (test_selection.SelectionTests.test_score) ... ok
+test_ties_and_regret (test_selection.SelectionTests.test_ties_and_regret) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.007s
+
+OK

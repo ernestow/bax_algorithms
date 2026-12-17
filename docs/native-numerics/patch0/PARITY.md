@@ -8,3 +8,22 @@ These engineering gates are frozen before native coding following independent ve
 - Repeat joint evaluation twice with frozen samples; require reproducibility within fixed-point tolerances before parity comparisons. Targeted 2×2 joint/independent × capped/converged control in Patch 1. Record status, iterations and objective for each fit.
 - Legacy-compatible native mode: preserve reference NaN/crop output semantics (including whole-batch abort and returned starting point where applicable), but expose explicit failure/limit status in diagnostics; do not label failed fit converged. No silent fallback. Improved mode is planned separately: validate finite rows, require identifiable fit, propagate per-scan status and reject invalid candidates explicitly; scientific policy and penalty must be reviewed before implementation. Do not silently enable improved mode.
 - Reference B corrects FP64 intentionally; record changes against A and verify actual dtype plus source precision (FP32-exact fraction is diagnostic only). All four backend combinations use one Xopt revision and same inputs. Full original notebooks, regression, lint and HTTP dispatch provenance are final gates.
+
+## C2 amendment — approved by Ernest Williams, 2026-12-16
+
+For the **converged-fit objective only**, supersede the symmetric objective
+comparison above with `L_native - L_ref <= 1e-3 * abs(L_ref) + 1e-10`.
+The reference is the original corrected SciPy Reference B fit from the frozen
+initialization, not a restarted fit or a selected best result. Both solvers must
+report convergence; symmetric emittance tolerance and all other gates remain
+unchanged. Record the original symmetric result as well as the directional result.
+Independently verify finite FP64 final parameters, bounds, positive-definite
+beam covariance, positive finite predicted variances, and the actual Reference B
+closure and independently calculated loss at the final parameters. The same
+checks apply to the reference. Use fixed-point rtol=1e-9, atol=1e-12 for objective
+verification. No smoothing, fallback, changed iteration cap or changed fixtures.
+
+Rationale and preserved failure evidence: see ../patch1c/ACCEPTANCE_C2.md.
+This is deterministic numerical noninferiority, not a statistical claim or proof
+of global optimality. The fixed parent/trial and separate full workload gates
+retain their original 95%, 1%, tie band, validity and repeatability requirements.
