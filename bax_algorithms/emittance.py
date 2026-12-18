@@ -1,5 +1,11 @@
-from pydantic import (Field, PositiveInt, PrivateAttr, field_validator,
-                      field_serializer, model_validator)
+from pydantic import (
+    Field,
+    PositiveInt,
+    PrivateAttr,
+    field_validator,
+    field_serializer,
+    model_validator,
+)
 from typing import Optional, Any, Literal
 import ast
 import warnings
@@ -217,7 +223,11 @@ def compute_emit_bmag(
     ----------
     SOURCE PAPER: http://www-library.desy.de/preparch/desy/thesis/desy-thesis-05-014.pdf
     """
-    for name, value in (("beamsize_squared", beamsize_squared), ("rmat", rmat), ("twiss_design", twiss_design)):
+    for name, value in (
+        ("beamsize_squared", beamsize_squared),
+        ("rmat", rmat),
+        ("twiss_design", twiss_design),
+    ):
         if value is not None:
             require_numpy_fp64(value, name)
     # return variable dictionary
@@ -429,7 +439,12 @@ def compute_emit_bmag_quad_scan(
         - 'twiss_at_screen': numpy.ndarray of shape (batchshape x nsteps x 3) containing the
           reconstructed twiss parameters at the measurement screen for each step in each quad scan.
     """
-    for name, value in (("k", k), ("beamsize_squared", beamsize_squared), ("rmat", rmat), ("twiss_design", twiss_design)):
+    for name, value in (
+        ("k", k),
+        ("beamsize_squared", beamsize_squared),
+        ("rmat", rmat),
+        ("twiss_design", twiss_design),
+    ):
         if value is not None:
             require_numpy_fp64(value, name)
     # calculate and add the measurement quad transport to the rmats
@@ -487,7 +502,11 @@ class EmittanceAlgorithm(Algorithm):
     @property
     def last_reconstruction(self) -> dict | None:
         """Scalar diagnostics for the last native fit, not serialized configuration."""
-        return None if self._last_reconstruction is None else self._last_reconstruction.copy()
+        return (
+            None
+            if self._last_reconstruction is None
+            else self._last_reconstruction.copy()
+        )
 
     @model_validator(mode="before")
     @classmethod
@@ -810,17 +829,29 @@ class EmittanceAlgorithm(Algorithm):
         # Keep Reference B's joint scan grouping and iteration budget unchanged.
         self._last_reconstruction = None
         if self.reconstruction_backend == "torch":
-            from bax_algorithms.native_reconstruction import compute_emit_bmag_quad_scan_native
+            from bax_algorithms.native_reconstruction import (
+                compute_emit_bmag_quad_scan_native,
+            )
 
             rv = compute_emit_bmag_quad_scan_native(
-                k, beamsize_squared, self.q_len, rmat, twiss0,
-                thin_lens=self.thin_lens, maxiter=self.maxiter_fit,
+                k,
+                beamsize_squared,
+                self.q_len,
+                rmat,
+                twiss0,
+                thin_lens=self.thin_lens,
+                maxiter=self.maxiter_fit,
             )
             fit = rv["fit"]
             self._last_reconstruction = dict(
-                backend="torch", device=str(k.device), dtype=str(k.dtype),
-                success=fit.success, message=fit.message, nit=fit.nit,
-                nfev=fit.nfev, fun=fit.fun,
+                backend="torch",
+                device=str(k.device),
+                dtype=str(k.dtype),
+                success=fit.success,
+                message=fit.message,
+                nit=fit.nit,
+                nfev=fit.nfev,
+                fun=fit.fun,
             )
             emit = require_fp64(rv["emittance"], "native emittance")
             bmag = require_fp64(rv["bmag"], "native BMAG")
@@ -828,18 +859,27 @@ class EmittanceAlgorithm(Algorithm):
                 raise RuntimeError("Native reconstruction changed device")
             # Preserve legacy crop/invalid outputs, but never hide solver status.
             if not fit.success and fit.message != "ITERATION_LIMIT":
-                warnings.warn(f"Native reconstruction: {fit.message}", RuntimeWarning,
-                              stacklevel=2)
+                warnings.warn(
+                    f"Native reconstruction: {fit.message}",
+                    RuntimeWarning,
+                    stacklevel=2,
+                )
         else:
             rv = compute_emit_bmag_quad_scan(
-                k.detach().cpu().numpy(), beamsize_squared.detach().cpu().numpy(),
-                self.q_len, rmat.detach().cpu().numpy(), twiss0.detach().cpu().numpy(),
-                thin_lens=self.thin_lens, maxiter=self.maxiter_fit,
+                k.detach().cpu().numpy(),
+                beamsize_squared.detach().cpu().numpy(),
+                self.q_len,
+                rmat.detach().cpu().numpy(),
+                twiss0.detach().cpu().numpy(),
+                thin_lens=self.thin_lens,
+                maxiter=self.maxiter_fit,
             )
             emit = torch.as_tensor(
                 rv["emittance"], device=x_tuning.device, dtype=x_tuning.dtype
             )
-            bmag = torch.as_tensor(rv["bmag"], device=x_tuning.device, dtype=x_tuning.dtype)
+            bmag = torch.as_tensor(
+                rv["bmag"], device=x_tuning.device, dtype=x_tuning.dtype
+            )
         # emit.shape = (n_samples x n_tuning) or (2*n_samples x n_tuning) if optimizing both x and y
         # bmag.shape = (n_samples x n_tuning x nsteps) or (2*n_samples x n_tuning x nsteps) if optimizing both x and y
 

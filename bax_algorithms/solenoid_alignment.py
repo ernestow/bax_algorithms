@@ -121,7 +121,10 @@ class PathwiseSolenoidAlignment(PathwiseOptimization):
         require_fp64(x_tuning, "tuning inputs")
         require_fp64(bounds, "bounds")
         x_meas = torch.linspace(
-            *bounds.T[self.meas_dim], self.n_steps_measurement_param, dtype=torch.float64, device=x_tuning.device
+            *bounds.T[self.meas_dim],
+            self.n_steps_measurement_param,
+            dtype=torch.float64,
+            device=x_tuning.device,
         )
 
         # prepare column of measurement scans coordinates

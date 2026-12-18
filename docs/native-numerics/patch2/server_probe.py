@@ -1,4 +1,5 @@
 """Private authenticated loopback server, recording actual native execution."""
+
 import argparse
 from functools import wraps
 import json
@@ -18,31 +19,48 @@ def install(device, event_path):
         assert tensor.dtype == torch.float64 and tensor.device.type == device
         assert torch.isfinite(tensor).all()
         with event_path.open("a") as stream:
-            stream.write(json.dumps(dict(kind=kind, device=str(tensor.device),
-                                         dtype=str(tensor.dtype), **details)) + "\n")
+            stream.write(
+                json.dumps(
+                    dict(
+                        kind=kind,
+                        device=str(tensor.device),
+                        dtype=str(tensor.dtype),
+                        **details,
+                    )
+                )
+                + "\n"
+            )
 
     solver = torch_numerics.minimize_lbfgsb
+
     @wraps(solver)
     def solve(objective, x0, *args, **kwargs):
         record("native_gp_solver", x0)
         return solver(objective, x0, *args, **kwargs)
 
     candidate = NativeCandidateGenerator.__call__
+
     @wraps(candidate)
     def acquire(self, initial_conditions, *args, **kwargs):
         record("native_acquisition", initial_conditions)
         return candidate(self, initial_conditions, *args, **kwargs)
 
     gp = native.fit_native_gp
+
     @wraps(gp)
     def fit_gp(*args, **kwargs):
         result = gp(*args, **kwargs)
         mll = args[0] if args else kwargs["mll"]
-        record("gp_result", next(mll.parameters()), status=result.status.name,
-               message=result.message)
+        record(
+            "gp_result",
+            next(mll.parameters()),
+            status=result.status.name,
+            message=result.message,
+        )
         return result
 
     de = DifferentialEvolution.optimize
+
     @wraps(de)
     def optimize(self, *args, **kwargs):
         value = de(self, *args, **kwargs)
@@ -53,6 +71,7 @@ def install(device, event_path):
         return value
 
     reconstruct = EmittanceAlgorithm.evaluate_posterior_emittance
+
     @wraps(reconstruct)
     def fit(self, *args, **kwargs):
         value = reconstruct(self, *args, **kwargs)
@@ -78,8 +97,12 @@ def main():
     parser.add_argument("record", type=Path)
     a = parser.parse_args()
     install(a.device, a.record)
-    uvicorn.run("xopt.generators.remote.cloudpickle_server:app",
-                host="127.0.0.1", port=a.port, log_level="warning")
+    uvicorn.run(
+        "xopt.generators.remote.cloudpickle_server:app",
+        host="127.0.0.1",
+        port=a.port,
+        log_level="warning",
+    )
 
 
 if __name__ == "__main__":

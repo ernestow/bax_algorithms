@@ -36,5 +36,10 @@ jobs:
       - name: List Python package versions
         run: uv pip list
 
-      - name: Run tests
-        run: uv run pytest
+      - name: Run public compatibility tests
+        # Private native integration tests have a separate
+        # required qualification job using Python 3.12.
+        run: |
+          uv run pytest -rs \
+            --ignore=tests/test_native_dispatch.py \
+            --ignore=tests/test_native_reconstruction.py

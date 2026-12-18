@@ -126,7 +126,11 @@ class DifferentialEvolution(VirtualOptimizer):
 
             if self.polish:
                 raise NotImplementedError("Native DE does not support polishing")
-            selected = bounds if optimization_indeces is None else bounds[:, optimization_indeces]
+            selected = (
+                bounds
+                if optimization_indeces is None
+                else bounds[:, optimization_indeces]
+            )
             lo, hi = selected[0].repeat(n_samples), selected[1].repeat(n_samples)
 
             def objective(population):
@@ -134,25 +138,42 @@ class DifferentialEvolution(VirtualOptimizer):
                 if population.device != bounds.device:
                     raise ValueError("Native DE population must match bounds device")
                 scores = self._tensor_scores(
-                    population.T, virtual_objective, sample_functions_list,
-                    bounds, n_samples, optimization_indeces,
+                    population.T,
+                    virtual_objective,
+                    sample_functions_list,
+                    bounds,
+                    n_samples,
+                    optimization_indeces,
                 )
                 size = population.shape[0]
                 if scores.shape not in ((size,), (size, 1)):
-                    raise ValueError(f"Unexpected vectorized objective shape: {scores.shape}")
+                    raise ValueError(
+                        f"Unexpected vectorized objective shape: {scores.shape}"
+                    )
                 scores = scores.reshape(size)
                 return scores if self.minimize else -scores
 
             res = minimize_de_compatible(
-                objective, (lo, hi), popsize=self.popsize, maxiter=self.maxiter,
-                seed=1, polish=self.polish, device=bounds.device,
+                objective,
+                (lo, hi),
+                popsize=self.popsize,
+                maxiter=self.maxiter,
+                seed=1,
+                polish=self.polish,
+                device=bounds.device,
             )
-            self._last_run = dict(backend="torch", device=str(bounds.device),
-                                  dtype=str(res.x.dtype), success=res.success,
-                                  message=res.message, nit=res.nit, nfev=res.nfev,
-                                  vector_calls=res.vector_calls,
-                                  nonfinite_evaluations=res.nonfinite_evaluations,
-                                  fun=res.fun)
+            self._last_run = dict(
+                backend="torch",
+                device=str(bounds.device),
+                dtype=str(res.x.dtype),
+                success=res.success,
+                message=res.message,
+                nit=res.nit,
+                nfev=res.nfev,
+                vector_calls=res.vector_calls,
+                nonfinite_evaluations=res.nonfinite_evaluations,
+                fun=res.fun,
+            )
             if res.message == "NO_FINITE_SCORE" or not torch.isfinite(res.x).all():
                 raise RuntimeError(f"Native DE failed: {self._last_run}")
             require_fp64(res.x, "native DE result")
@@ -160,19 +181,34 @@ class DifferentialEvolution(VirtualOptimizer):
                 raise RuntimeError("Native DE result changed device")
         else:
             target_function = self._get_target_function(
-                virtual_objective, sample_functions_list, bounds, n_samples,
+                virtual_objective,
+                sample_functions_list,
+                bounds,
+                n_samples,
                 optimization_indeces,
             )
             de_bounds = self._get_virtual_optimization_bounds(
                 bounds, n_samples, optimization_indeces
             )
             res = differential_evolution(
-                target_function, bounds=de_bounds, vectorized=True,
-                polish=self.polish, popsize=self.popsize, maxiter=self.maxiter, seed=1,
+                target_function,
+                bounds=de_bounds,
+                vectorized=True,
+                polish=self.polish,
+                popsize=self.popsize,
+                maxiter=self.maxiter,
+                seed=1,
             )
-            self._last_run = dict(backend="scipy", device="cpu", dtype=str(res.x.dtype),
-                                  success=bool(res.success), message=str(res.message),
-                                  nit=int(res.nit), nfev=int(res.nfev), fun=float(res.fun))
+            self._last_run = dict(
+                backend="scipy",
+                device="cpu",
+                dtype=str(res.x.dtype),
+                success=bool(res.success),
+                message=str(res.message),
+                nit=int(res.nit),
+                nfev=int(res.nfev),
+                fun=float(res.fun),
+            )
         if self.verbose:
             print("BAX virtual optimization took:", time.time() - start, "seconds.")
 
@@ -197,16 +233,30 @@ class DifferentialEvolution(VirtualOptimizer):
     ) -> Callable:
         def wrapped_virtual_objective(x):
             x = torch.as_tensor(x, device=bounds.device, dtype=bounds.dtype)
-            return self._tensor_scores(
-                x, virtual_objective, sample_functions_list, bounds, n_samples,
-                optimization_indeces,
-            ).cpu().numpy()
+            return (
+                self._tensor_scores(
+                    x,
+                    virtual_objective,
+                    sample_functions_list,
+                    bounds,
+                    n_samples,
+                    optimization_indeces,
+                )
+                .cpu()
+                .numpy()
+            )
 
         return wrapped_virtual_objective
 
     @staticmethod
-    def _tensor_scores(x, virtual_objective, sample_functions_list, bounds,
-                       n_samples, optimization_indeces):
+    def _tensor_scores(
+        x,
+        virtual_objective,
+        sample_functions_list,
+        bounds,
+        n_samples,
+        optimization_indeces,
+    ):
         # SciPy layout (sample*tuning dimension, population). Native DE transposes
         # its (population, dimension) tensor once, without a host array conversion.
         dim = x.shape[0] // n_samples

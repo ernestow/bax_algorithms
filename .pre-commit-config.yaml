@@ -1,5 +1,8 @@
 # See https://pre-commit.com for more information
 # See https://pre-commit.com/hooks.html for more hooks
+# Executed historical evidence is immutable, not source code.
+exclude: '^(docs/native-numerics/(patch0|patch1c)/evidence/|docs/native-numerics/patch1c/authoring-cpu\.json$)'
+
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks.git
     rev: v5.0.0

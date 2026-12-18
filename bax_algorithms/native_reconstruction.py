@@ -2,6 +2,7 @@
 
 Experimental qualification API. No SciPy fallback or independent-fit substitution.
 """
+
 from dataclasses import dataclass
 
 import torch
@@ -40,8 +41,11 @@ def quad_transport(k: Tensor, q_len: float, thin_lens: bool = False) -> Tensor:
         phase = root * q_len
         pos, neg, drift = k > 0, k < 0, k == 0
         c = phase.cos() * pos + phase.cosh() * neg + one * drift
-        s = (root.reciprocal() * phase.sin() * pos
-             + root.reciprocal() * phase.sinh() * neg + q_len * one * drift)
+        s = (
+            root.reciprocal() * phase.sin() * pos
+            + root.reciprocal() * phase.sinh() * neg
+            + q_len * one * drift
+        )
         cp = -root * phase.sin() * pos + root * phase.sinh() * neg + zero * drift
         sp = c
     return torch.stack((torch.stack((c, s), -1), torch.stack((cp, sp), -1)), -2)
@@ -90,11 +94,14 @@ def beam_outputs(params: Tensor, rmat: Tensor, y: Tensor, twiss_design=None) -> 
     emit = (sigma[..., 0:1] * sigma[..., 2:3] - sigma[..., 1:2].square()).sqrt()
     twiss = torch.stack((sigma[..., 0], -sigma[..., 1], sigma[..., 2]), -1) / emit
     c, s, cp, sp = rmat[..., 0, 0], rmat[..., 0, 1], rmat[..., 1, 0], rmat[..., 1, 1]
-    transport = torch.stack((
-        torch.stack((c.square(), -2 * c * s, s.square()), -1),
-        torch.stack((-c * cp, c * sp + cp * s, -s * sp), -1),
-        torch.stack((cp.square(), -2 * cp * sp, sp.square()), -1),
-    ), -2)
+    transport = torch.stack(
+        (
+            torch.stack((c.square(), -2 * c * s, s.square()), -1),
+            torch.stack((-c * cp, c * sp + cp * s, -s * sp), -1),
+            torch.stack((cp.square(), -2 * cp * sp, sp.square()), -1),
+        ),
+        -2,
+    )
     screen = (transport @ twiss.unsqueeze(-2).unsqueeze(-1)).squeeze(-1)
     bmag = None
     if twiss_design is not None:
@@ -104,9 +111,16 @@ def beam_outputs(params: Tensor, rmat: Tensor, y: Tensor, twiss_design=None) -> 
     return dict(beam_matrix=sigma, emittance=emit, twiss_at_screen=screen, bmag=bmag)
 
 
-def compute_emit_bmag_native(y: Tensor, rmat: Tensor, twiss_design=None, *,
-                             maxiter=20, ftol=2.220446049250313e-9, gtol=1e-5,
-                             maxls=20) -> dict:
+def compute_emit_bmag_native(
+    y: Tensor,
+    rmat: Tensor,
+    twiss_design=None,
+    *,
+    maxiter=20,
+    ftol=2.220446049250313e-9,
+    gtol=1e-5,
+    maxls=20,
+) -> dict:
     """One joint solve, returning Reference B outputs plus explicit fit diagnostics.
 
     A nonfinite starting point aborts the entire fit and returns the starting
@@ -140,22 +154,46 @@ def compute_emit_bmag_native(y: Tensor, rmat: Tensor, twiss_design=None, *,
         with torch.enable_grad():
             x = x0.detach().requires_grad_(True)
             f = objective(x)
-            grad, = torch.autograd.grad(f, x)
-        diag = FitDiagnostics(False, "NONFINITE_INITIAL_POINT", 0, 1,
-                              float(f.detach()), x0, grad.detach())
+            (grad,) = torch.autograd.grad(f, x)
+        diag = FitDiagnostics(
+            False, "NONFINITE_INITIAL_POINT", 0, 1, float(f.detach()), x0, grad.detach()
+        )
     else:
-        result = minimize_lbfgsb_compatible(objective, x0, lo, hi, maxiter=maxiter,
-                                 maxls=maxls, history_size=10, ftol=ftol, gtol=gtol)
-        diag = FitDiagnostics(result.success, result.message, result.nit,
-                              result.nfev, result.fun, result.x, result.grad)
+        result = minimize_lbfgsb_compatible(
+            objective,
+            x0,
+            lo,
+            hi,
+            maxiter=maxiter,
+            maxls=maxls,
+            history_size=10,
+            ftol=ftol,
+            gtol=gtol,
+        )
+        diag = FitDiagnostics(
+            result.success,
+            result.message,
+            result.nit,
+            result.nfev,
+            result.fun,
+            result.x,
+            result.grad,
+        )
     rv = beam_outputs(diag.parameters, rmat, y, twiss_design)
     rv["fit"] = diag
     return rv
 
 
-def compute_emit_bmag_quad_scan_native(k: Tensor, y: Tensor, q_len: float,
-                                       rmat: Tensor, twiss_design=None, *,
-                                       thin_lens=False, **solver_options) -> dict:
+def compute_emit_bmag_quad_scan_native(
+    k: Tensor,
+    y: Tensor,
+    q_len: float,
+    rmat: Tensor,
+    twiss_design=None,
+    *,
+    thin_lens=False,
+    **solver_options,
+) -> dict:
     _check(k, "k")
     _check(y, "measurements", k.device)
     _check(rmat, "rmat", k.device)

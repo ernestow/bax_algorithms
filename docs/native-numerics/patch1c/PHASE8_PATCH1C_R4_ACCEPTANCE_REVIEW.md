@@ -1,6 +1,6 @@
 # Phase 8 — Patch 1C-r4 acceptance review
 
-**Fedora qualification date:** 2026-12-16  
+**Fedora qualification date:** 2026-12-16
 **Disposition:** C2 reconstruction and fixed parent/trial selection gates accepted. Separate full workloads and integrated BAX/Xopt/HTTP qualification remain open.
 
 ## Evidence and provenance

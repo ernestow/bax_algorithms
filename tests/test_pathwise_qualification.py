@@ -1,4 +1,5 @@
 """Reference B sampler checks on fixed FP64 models, not optimizer parity."""
+
 import os
 from pathlib import Path
 
@@ -49,8 +50,9 @@ def make_model(device, kind):
 
 
 def points(device):
-    return torch.tensor([[0.35, 0.3], [0.6, 0.7], [0.45, 0.85]],
-                        dtype=torch.float64, device=device)
+    return torch.tensor(
+        [[0.35, 0.3], [0.6, 0.7], [0.45, 0.85]], dtype=torch.float64, device=device
+    )
 
 
 @pytest.mark.parametrize("reverse", [False, True])
@@ -109,14 +111,23 @@ def test_posterior_moments(device, kind):
     if evidence:
         np.savez(
             Path(evidence) / f"posterior-{kind}-{device.type}.npz",
-            x=x.cpu().numpy(), draws=draws.cpu().numpy(),
-            mean=mean.cpu().numpy(), covariance=cov.cpu().numpy(),
+            x=x.cpu().numpy(),
+            draws=draws.cpu().numpy(),
+            mean=mean.cpu().numpy(),
+            covariance=cov.cpu().numpy(),
             empirical_mean=empirical_mean.cpu().numpy(),
             empirical_covariance=empirical_cov.cpu().numpy(),
         )
-    print(kind, device, "normalized mean error", mean_error.item(),
-          "relative covariance error", cov_error.item(),
-          "variance ratio", variance_ratio.tolist())
+    print(
+        kind,
+        device,
+        "normalized mean error",
+        mean_error.item(),
+        "relative covariance error",
+        cov_error.item(),
+        "variance ratio",
+        variance_ratio.tolist(),
+    )
     assert mean_error <= 0.15 + 6 / np.sqrt(1024)
     assert cov_error <= (0.40 if kind == "product" else 0.30)
     assert ((variance_ratio >= 0.60) & (variance_ratio <= 1.40)).all()
