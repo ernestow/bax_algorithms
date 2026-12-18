@@ -1,0 +1,19 @@
+# Minimal import shims for unavailable Xopt/BoTorch/GPyTorch dependencies.
+# Actual BAX algorithms, Pydantic, SciPy and numerical library execute.
+import sys, types, importlib.util
+from pydantic import BaseModel, ConfigDict
+
+def module(name, **attrs):
+    m=types.ModuleType(name); m.__dict__.update(attrs);sys.modules[name]=m;return m
+class XoptBaseModel(BaseModel):
+    model_config=ConfigDict(arbitrary_types_allowed=True, extra='forbid')
+for name in ['xopt','xopt.generators','xopt.generators.bayesian','xopt.generators.bayesian.bax','botorch','botorch.models','botorch.sampling','botorch.sampling.pathwise']:
+    module(name)
+module('xopt.pydantic',XoptBaseModel=XoptBaseModel)
+module('botorch.models.model',Model=object,ModelList=type('ModelList',(),{}))
+module('botorch.sampling.pathwise.posterior_samplers',draw_matheron_paths=lambda *a,**k:None)
+module('bax_algorithms.pathwise.sampling',draw_observable_paths=lambda *a,**k:None)
+name='xopt.generators.bayesian.bax.algorithms'
+spec=importlib.util.spec_from_file_location(name,'/tmp/p8snapshot/xopt/xopt/generators/bayesian/bax/algorithms.py'); m=importlib.util.module_from_spec(spec);sys.modules[name]=m;spec.loader.exec_module(m)
+import pytest
+raise SystemExit(pytest.main(['-q','/tmp/p2/phase8-patch2/files/tests/test_native_dispatch.py']))

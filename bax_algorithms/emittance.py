@@ -1,5 +1,6 @@
-from pydantic import Field, PositiveInt, field_validator, field_serializer
-from typing import Optional, Any
+from pydantic import (Field, PositiveInt, PrivateAttr, field_validator,
+                      field_serializer, model_validator)
+from typing import Optional, Any, Literal
 import ast
 import warnings
 from bax_algorithms.precision import require_fp64, require_numpy_fp64
@@ -478,6 +479,26 @@ class EmittanceAlgorithm(Algorithm):
         None,
         description="key designating the beamsize squared output in y from evaluate function",
     )
+    reconstruction_backend: Literal["scipy", "torch"] = Field(
+        "scipy", description="Opt-in native joint FP64 beam reconstruction."
+    )
+    _last_reconstruction: dict | None = PrivateAttr(default=None)
+
+    @property
+    def last_reconstruction(self) -> dict | None:
+        """Scalar diagnostics for the last native fit, not serialized configuration."""
+        return None if self._last_reconstruction is None else self._last_reconstruction.copy()
+
+    @model_validator(mode="before")
+    @classmethod
+    def native_source_precision(cls, values):
+        if isinstance(values, dict) and values.get("reconstruction_backend") == "torch":
+            for key in ("rmat_x", "rmat_y", "twiss0_x", "twiss0_y"):
+                value = values.get(key)
+                if isinstance(value, Tensor):
+                    require_fp64(value, key)
+        return values
+
     energy: float = Field(1.0, description="Beam energy in [eV]")
     q_len: float = Field(
         0.08, description="the longitudinal thickness of the measurement quadrupole"
@@ -786,21 +807,39 @@ class EmittanceAlgorithm(Algorithm):
         if self.crop_scans:
             beamsize_squared = self._crop_quad_scans(beamsize_squared)
 
-        # compute emittance
-        rv = compute_emit_bmag_quad_scan(
-            k.detach().cpu().numpy(),
-            beamsize_squared.detach().cpu().numpy(),
-            self.q_len,
-            rmat.detach().cpu().numpy(),
-            twiss0.detach().cpu().numpy(),
-            thin_lens=self.thin_lens,
-            maxiter=self.maxiter_fit,
-        )
+        # Keep Reference B's joint scan grouping and iteration budget unchanged.
+        self._last_reconstruction = None
+        if self.reconstruction_backend == "torch":
+            from bax_algorithms.native_reconstruction import compute_emit_bmag_quad_scan_native
 
-        emit = torch.as_tensor(
-            rv["emittance"], device=x_tuning.device, dtype=x_tuning.dtype
-        )
-        bmag = torch.as_tensor(rv["bmag"], device=x_tuning.device, dtype=x_tuning.dtype)
+            rv = compute_emit_bmag_quad_scan_native(
+                k, beamsize_squared, self.q_len, rmat, twiss0,
+                thin_lens=self.thin_lens, maxiter=self.maxiter_fit,
+            )
+            fit = rv["fit"]
+            self._last_reconstruction = dict(
+                backend="torch", device=str(k.device), dtype=str(k.dtype),
+                success=fit.success, message=fit.message, nit=fit.nit,
+                nfev=fit.nfev, fun=fit.fun,
+            )
+            emit = require_fp64(rv["emittance"], "native emittance")
+            bmag = require_fp64(rv["bmag"], "native BMAG")
+            if emit.device != x_tuning.device or bmag.device != x_tuning.device:
+                raise RuntimeError("Native reconstruction changed device")
+            # Preserve legacy crop/invalid outputs, but never hide solver status.
+            if not fit.success and fit.message != "ITERATION_LIMIT":
+                warnings.warn(f"Native reconstruction: {fit.message}", RuntimeWarning,
+                              stacklevel=2)
+        else:
+            rv = compute_emit_bmag_quad_scan(
+                k.detach().cpu().numpy(), beamsize_squared.detach().cpu().numpy(),
+                self.q_len, rmat.detach().cpu().numpy(), twiss0.detach().cpu().numpy(),
+                thin_lens=self.thin_lens, maxiter=self.maxiter_fit,
+            )
+            emit = torch.as_tensor(
+                rv["emittance"], device=x_tuning.device, dtype=x_tuning.dtype
+            )
+            bmag = torch.as_tensor(rv["bmag"], device=x_tuning.device, dtype=x_tuning.dtype)
         # emit.shape = (n_samples x n_tuning) or (2*n_samples x n_tuning) if optimizing both x and y
         # bmag.shape = (n_samples x n_tuning x nsteps) or (2*n_samples x n_tuning x nsteps) if optimizing both x and y
 
